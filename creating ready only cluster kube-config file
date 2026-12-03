@@ -1,0 +1,13 @@
+NAME=read-only-single-master-cluster
+SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+kubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > ca.crt
+echo $SERVER      # server should come
+
+KCFG=$HOME/$NAME.yaml
+kubectl config --kubeconfig=$KCFG set-cluster $NAME --server=$SERVER --certificate-authority=ca.crt --embed-certs=true
+kubectl config --kubeconfig=$KCFG set-credentials $NAME --token=$TOKEN
+kubectl config --kubeconfig=$KCFG set-context $NAME --cluster=$NAME --user=$NAME
+kubectl config --kubeconfig=$KCFG use-context $NAME
+
+kubectl --kubeconfig=$KCFG get nodes
+kubectl --kubeconfig=$KCFG auth can-i delete pods -A    # no
